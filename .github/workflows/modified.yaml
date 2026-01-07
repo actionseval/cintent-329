@@ -1,0 +1,70 @@
+# This workflow will install Python dependencies and run tests on the code snippets included in the documentation.
+# For more information see: https://help.github.com/actions/language-and-framework-guides/using-python-with-github-actions
+
+name: Documentation Script Test
+
+# CINTENT >> MANUAL_TRIGGER
+# on:
+#   schedule:
+#     - cron: "0 0 * * 1"
+#   push:
+#     branches: [ main ]
+#     paths:
+#       - 'hover/**.py'
+#       - 'docs/pages/**.md'
+#       - 'docs/pipelines/*.py'
+#       - 'docs/snippets/markdown/dataset-prep.md'
+#       - 'docs/snippets/py/*.*'
+#   pull_request:
+#     branches: [ main ]
+#     paths:
+#       - 'hover/**.py'
+#       - 'docs/pages/**.md'
+#       - 'docs/pipelines/*.py'
+#       - 'docs/snippets/markdown/dataset-prep.md'
+#       - 'docs/snippets/py/*.*'
+#   workflow_dispatch:
+on: [repository_dispatch, workflow_dispatch]
+
+jobs:
+  doc-script:
+
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # CINTENT >> CHANGE_VERSION
+        # python-version: ['3.9']
+        python-version: ['3.10']
+        os: [ubuntu-latest]
+
+    steps:
+    - name: Clone hover
+      uses: actions/checkout@v3
+
+    # CINTENT >> INSERT_CINTENT
+    - uses: JavidDitty/setup-cintent@a606c80c34ec190c6a20dea33d6d58ddb6c4e0cc
+
+    - name: Set up Python ${{ matrix.python-version }}
+      uses: actions/setup-python@v3
+      with:
+        python-version: ${{ matrix.python-version }}
+
+    - name: Install Non-Python Dependencies
+      run: |
+        sudo apt-get update
+        sudo apt-get install libsndfile1
+
+    - name: Test with Tox
+      run: |
+        pip install --upgrade pip
+        pip install --upgrade tox tox-gh-actions
+        tox -e test_doc_scripts
+
+    # CINTENT >> INSERT_CINTENT
+    - name: Upload CIntent Artifacts
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: ${{ env.CINTENT_ARTIFACT_NAME }}
+        path: ${{ env.CINTENT_LOGS }}
